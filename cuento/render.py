@@ -5,7 +5,7 @@ steps it frame by frame (animations are seeked, never played in real time) and
 each frame is screenshotted with a transparent background, then encoded:
 
   preview  960x540 WebM VP9 with alpha, for the browser compositor
-  master   ProRes 4444 at full stage size (or larger), for export
+  master   ProRes 4444 at stage size, or twice that for 4K, for export
 
 Chrome is driven over the DevTools pipe, so there is nothing to install beyond
 Chrome itself.
@@ -145,18 +145,20 @@ class Chrome:
 def _encoder(kind, out_file, scale):
     w, h = round(STAGE[0] * scale), round(STAGE[1] * scale)
     head = ["ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-framerate", f"{FPS_NUM}/{FPS_DEN}",
-            "-c:v", "png", "-i", "-", "-vf", f"scale={w}:{h}:flags=lanczos", "-an"]
+            "-c:v", "png", "-i", "-", "-an", "-vf", f"scale={w}:{h}:flags=lanczos"]
     if kind == "master":
-        tail = ["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", "-vendor", "apl0", "-f", "mov"]
+        head[-1] += ":out_color_matrix=bt709:out_range=tv"
+        tail = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+                "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", "-vendor", "apl0", "-f", "mov"]
     else:
         tail = ["-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-auto-alt-ref", "0", "-b:v", "0", "-crf", "30",
                 "-g", "12", "-deadline", "good", "-cpu-used", "5", "-row-mt", "1", "-f", "webm"]
     return subprocess.Popen(head + tail + [out_file], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
 
 
-def render_layer(layer, out_file, kind="preview", url=None, progress=None):
-    """Render `layer` (dict with source + dur) to out_file. Returns the frame count."""
-    scale = 0.5 if kind == "preview" else 1
+def render_layer(layer, out_file, kind="preview", url=None, progress=None, scale=1):
+    """Render `layer` (dict with source + dur) to out_file. `scale` is for masters. Returns the frame count."""
+    scale = 0.5 if kind == "preview" else scale
     os.makedirs(os.path.dirname(out_file), exist_ok=True)
     tmp = f"{out_file}.part"
     chrome = Chrome()
@@ -168,7 +170,7 @@ def render_layer(layer, out_file, kind="preview", url=None, progress=None):
         clip = {"x": 0, "y": 0, "width": STAGE[0], "height": STAGE[1], "scale": scale}
         for f in range(layer["dur"]):
             chrome.evaluate(f"window.cuento.seek({f * FPS_DEN / FPS_NUM!r}); new Promise(r => requestAnimationFrame(() => r(true)))")
-            shot = chrome.call("Page.captureScreenshot", format="png", clip=clip, captureBeyondViewport=False)
+            shot = chrome.call("Page.captureScreenshot", format="png", clip=clip, captureBeyondViewport=False, optimizeForSpeed=True)
             enc.stdin.write(base64.b64decode(shot["data"]))
             if progress and f % 12 == 0:
                 progress(f, layer["dur"])

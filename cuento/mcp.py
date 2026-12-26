@@ -170,6 +170,14 @@ F, S, B = {"type": "integer"}, {"type": "string"}, {"type": "boolean"}
 FRAME = {"type": "integer", "description": "timeline frame (24000/1001 fps)"}
 
 
+def t_export_video(a):
+    return http(f"/api/p/{a.pop('project')}/export", a)
+
+
+def t_export_status(a):
+    return http(f"/api/p/{a['project']}/export")
+
+
 def tool(name, desc, fn, props=None, required=()):
     props = {"project": {"type": "string", "description": "project name, as shown by project_list"}, **(props or {})}
     return {"name": name, "description": desc, "fn": fn,
@@ -247,8 +255,16 @@ TOOLS = [
     tool("redo", "Redo.", t_redo),
     tool("matte_generate", "Person matte for text behind the head. Not built yet (M3).", _later("M3", "Matte generation"),
          {"source": S}),
-    tool("export", "Export to OTIO / Premiere XML / final render. Not built yet (M4).", _later("M4", "Export"),
-         {"format": S}),
+    tool("export", "Export to OTIO / Premiere XML. Not built yet (M4). For a finished video use export_video.",
+         _later("M4", "Export"), {"format": S}),
+    tool("export_video", "Render the active version to one finished video file, from the camera originals, with layers, "
+         "clip gain and audio effects. Runs in the background; returns at once, then read export_status. Only when the "
+         "user asks for it. `start`/`end` export a range. draft=true uses the low-resolution proxies: only with the "
+         "user's agreement. Never writes over a file.", t_export_video,
+         {"format": {"enum": ["h264", "prores"]}, "size": {"enum": ["1080p", "4k"]}, "start": FRAME, "end": FRAME, "draft": B,
+          "file": {"type": "string", "description": "absolute path of a new .mp4 (h264) or .mov (prores); default ~/Movies/Cuento"}}),
+    tool("export_status", "Progress, result file and warnings of the last export, and any original files that cannot be read.",
+         t_export_status),
 ]
 BY_NAME = {t["name"]: t for t in TOOLS}
 

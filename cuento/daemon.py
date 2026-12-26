@@ -10,7 +10,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import media, passes, render
+from . import export, media, passes, render
 from .project import (HOME, OpError, layout, open_project, registry, seq_layout, timecode, version_diff,
                       version_names, version_state)
 
@@ -274,6 +274,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, full_state(p))
             if parts[3] == "chat":
                 return self._send(200, passes.view(p))
+            if parts[3] == "export":
+                return self._send(200, export.check(p))
             return self._send(404, {"error": "not found"})
         if len(parts) < 3:
             return self._send(404, {"error": "not found"})
@@ -342,6 +344,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"reply": passes.send(p, body.get("mode", "edit"), body.get("text", ""))})
             except ValueError as e:
                 raise OpError(str(e))
+        if action == "export":
+            keys = ("format", "size", "start", "end", "draft", "file")
+            return self._send(200, export.start(p, **{k: body[k] for k in keys if k in body}, slot=_render_slot))
+        if action == "export_cancel":
+            return self._send(200, export.cancel(p) or {})
+        if action == "export_reveal":
+            return self._send(200, export.reveal(p))
         if action == "search":
             return self._send(200, transcript_search(p, body["query"]))
         if action == "render":

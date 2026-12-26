@@ -43,11 +43,12 @@ If the user has not named a project, run `cuento list` and request their selecti
 | `version_list`, `version_diff`, `version_switch`, `version_duplicate` | several cuts of the same footage (a shorter and a longer one). Edit tools work on the active version; pass `version` to `timeline_get` to read another |
 | `comment_list`, `comment_add`, `comment_reply`, `comment_resolve` | the task queue |
 | `layer_list`, `layer_get`, `layer_create`, `layer_update`, `layer_render`, `layer_delete` | overlay elements, one alpha file each |
-| `audio_effect` | mark an effect chain on A1 or A2 over a range (applied at export) |
+| `audio_effect` | mark an effect chain on A1 or A2 over a range (applied at export). Types: `eq` with `warmth`, `bass`, `presence`, `treble` in dB; `highpass`, `lowpass` with `hz`; `gain` with `db` |
 | `transcript_search` | find clips by what is said |
 | `playhead` | read the user's playhead and I/O marks, or move the playhead to show a spot |
 | `undo`, `redo` | shared history with the UI |
-| `matte_generate`, `export` | not built yet (M3, M4): they return an error and change nothing |
+| `export_video`, `export_status` | render the active version to one finished file, only when the user asks. Runs in the background: check `export_status` and report its warnings. `draft: true` uses proxies, only if the user agrees |
+| `matte_generate`, `export` (Premiere XML / OTIO) | not built yet (M3, M4): they return an error and change nothing |
 
 If the MCP tools are not loaded in this session, the same operations are one HTTP
 call each: `curl -s -X POST http://127.0.0.1:47821/api/p/<project>/op -H 'Content-Type: application/json' -d '{"op":"clip_trim","args":{"id":"b_…","out":1234},"actor":"claude"}'`

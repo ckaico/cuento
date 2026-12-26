@@ -189,12 +189,30 @@ body.trim .block .h { cursor: col-resize; }
 
 /* Sheets and toasts */
 #keys { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 40; display: flex; align-items: center; justify-content: center; animation: fade .18s var(--ease); }
-#keys[hidden], #toast[hidden], #cbox[hidden], #marks[hidden], .lane[hidden] { display: none; }
+#export[hidden], #x-prog[hidden], #x-form[hidden], .xacts [hidden], #keys[hidden], #toast[hidden], #cbox[hidden], #marks[hidden], .lane[hidden] { display: none; }
 .sheet { max-width: 660px; max-height: 86vh; overflow: auto; padding: 20px 24px; border-radius: 16px;
   background: var(--glass-strong); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); border: 1px solid var(--line); box-shadow: var(--hi), 0 30px 80px rgba(0, 0, 0, .6); }
 .sheet h2 { margin: 0 0 12px; font-size: 15px; font-weight: 650; }
 .sheet td { padding: 4px 16px 4px 0; vertical-align: top; color: #c9cbd1; }
 .sheet td:first-child { font-family: var(--mono); font-size: 12px; color: var(--text); white-space: nowrap; }
+#export { position: fixed; top: 54px; right: 10px; width: 308px; z-index: 35; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line);
+  background: var(--glass-strong); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); box-shadow: var(--hi), var(--shadow); animation: fade .18s var(--ease); }
+.xhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.xhead span { color: var(--dim); font: 11px var(--mono); }
+.xrow { display: flex; align-items: center; justify-content: space-between; min-height: 34px; color: var(--dim); }
+.seg { display: flex; gap: 1px; padding: 2px; border-radius: 9px; background: rgba(255, 255, 255, .05); box-shadow: var(--hi); }
+.seg button { width: 86px; padding: 3px 0; border-radius: 7px; background: transparent; box-shadow: none; color: var(--dim); font-size: 12px; }
+.seg button.on { background: rgba(255, 255, 255, .13); color: var(--text); }
+.xbar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .1); overflow: hidden; margin: 8px 0; }
+#x-fill { height: 100%; width: 0; border-radius: 2px; background: var(--sel); transition: width .3s linear; }
+#x-stage { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+#x-note { color: var(--dim); font-size: 12px; margin-top: 8px; white-space: pre-line; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; user-select: text; -webkit-user-select: text; }
+#x-note.err { color: #ff8a80; }
+#x-note:empty { display: none; }
+.xacts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+button.primary { background: var(--sel); color: #fff; font-weight: 600; }
+button.primary:hover { background: #2b95ff; }
+button.primary:disabled:hover { background: var(--sel); }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; max-width: 70vw; padding: 8px 16px; border-radius: 12px;
   background: var(--glass-strong); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); border: 1px solid var(--line); box-shadow: var(--hi), var(--shadow); animation: rise .2s var(--ease); }
 #toast.err { border-color: rgba(255, 69, 58, .8); }
@@ -209,7 +227,7 @@ body.trim .block .h { cursor: col-resize; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 @media (prefers-reduced-transparency: reduce) {
   :root { --glass: #1c1e22; --glass-strong: #16171b; }
-  header, #transport, #rail, #timeline, #cbox, .sheet, #toast, #tip { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  header, #transport, #rail, #timeline, #cbox, .sheet, #export, #toast, #tip { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 
 /* Narrow windows: drop the least useful chrome first. */

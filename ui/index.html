@@ -19,6 +19,7 @@
   <symbol id="i-redo" viewBox="0 0 20 20"><path d="M12.5 5 16 8.5 12.5 12"/><path d="M16 8.5H8a4 4 0 0 0 0 8h3"/></symbol>
   <symbol id="i-layers" viewBox="0 0 20 20"><path d="m10 3 7 3.8-7 3.8-7-3.8z"/><path d="m3 10.2 7 3.8 7-3.8M3 13.6l7 3.8 7-3.8"/></symbol>
   <symbol id="i-keys" viewBox="0 0 20 20"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8h1M9.5 8h1M13.5 8h1M6.5 12h7"/></symbol>
+  <symbol id="i-export" viewBox="0 0 20 20"><path d="M10 12.5V3M6.5 6 10 2.5 13.5 6"/><path d="M6 9H4.5v8h11V9H14"/></symbol>
   <symbol id="i-side" viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M12.5 3.5v13"/></symbol>
   <symbol id="i-vol" viewBox="0 0 20 20"><path d="M3.5 8v4h3l4 3.5v-11l-4 3.5z"/><path d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9"/></symbol>
   <symbol id="i-play" viewBox="0 0 20 20"><path class="f" d="M6.5 4.2v11.6L16 10z"/></symbol>
@@ -49,6 +50,7 @@
   </div>
   <label class="volume" title="Preview volume"><svg class="i" aria-hidden="true"><use href="#i-vol"/></svg><input id="vol" type="range" min="0" max="1" step="0.01" value="0.9"></label>
   <div id="status"></div>
+  <button id="b-export" class="ib" title="Export a finished video (⌘E)"><svg class="i" aria-hidden="true"><use href="#i-export"/></svg></button>
   <button id="b-keys" class="ib" title="Keyboard shortcuts (?)"><svg class="i" aria-hidden="true"><use href="#i-keys"/></svg></button>
   <button id="b-side" class="ib on" title="Show or hide the inspector"><svg class="i" aria-hidden="true"><use href="#i-side"/></svg></button>
 </header>
@@ -116,6 +118,19 @@
   </div>
 </footer>
 
+<div id="export" role="dialog" aria-label="Export" hidden>
+  <div class="xhead"><b>Export</b><span id="x-len"></span></div>
+  <div id="x-form">
+    <div class="xrow"><span>Format</span><div class="seg" data-key="format"><button data-v="h264" title="MP4, for sharing and upload">H.264</button><button data-v="prores" title="ProRes 422 HQ in a MOV, for grading or another editor. Large files.">ProRes</button></div></div>
+    <div class="xrow"><span>Size</span><div class="seg" data-key="size"><button data-v="1080p">1080p</button><button data-v="4k">4K</button></div></div>
+    <div class="xrow"><span>Range</span><div class="seg" data-key="range"><button data-v="all">Whole cut</button><button data-v="marks" title="From mark in to mark out (I, O)">In to out</button></div></div>
+    <div class="xrow"><span>Picture</span><div class="seg" data-key="picture"><button data-v="full" title="From the camera originals">Originals</button><button data-v="draft" title="From the low-resolution proxies: quick, soft">Draft</button></div></div>
+  </div>
+  <div id="x-prog" hidden><div class="xbar"><div id="x-fill"></div></div><div id="x-stage"></div></div>
+  <div id="x-note"></div>
+  <div class="xacts"><button id="x-cancel">Cancel</button><button id="x-show" hidden>Show in Finder</button><button id="x-go" class="primary">Export</button></div>
+</div>
+
 <div id="keys" hidden>
   <div class="sheet">
     <h2>Keys</h2>
@@ -135,6 +150,7 @@
       <tr><td>M · ⇧M · ⇧⌘M</td><td>comment at playhead · next comment · previous comment</td></tr>
       <tr><td>⌘Z · ⇧⌘Z</td><td>undo · redo</td></tr>
       <tr><td>⌥↑ · ⌥↓</td><td>clip gain +1 dB · −1 dB (selected clips, else the clip at the playhead)</td></tr>
+      <tr><td>⌘E</td><td>export a finished video</td></tr>
       <tr><td>Tab · D</td><td>switch version at the same moment · show what only this version has</td></tr>
       <tr><td>= · - · \</td><td>zoom in · out · fit</td></tr>
       <tr><td>Drag a clip edge</td><td>trim by hand (both audio tracks follow)</td></tr>

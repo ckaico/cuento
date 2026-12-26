@@ -42,10 +42,11 @@ scrub, undo: render none.
 - **Linked dual audio**: camera mic (A1) and external recorder (A2) follow every trim, split and move. The preview plays one or the other per clip, never a sum. Clip gain, a short fade at every cut so cuts don't click, and a peak meter in the transport.
 - **Comments as tasks** on exact ranges, for picture or either audio track. Editing a resolved comment reopens it.
 - **Alpha layers**: HTML/CSS/canvas elements rendered frame by frame through headless Chrome to VP9-alpha WebM (preview) or ProRes 4444 (master), composited live in the browser.
+- **Video export** (⌘E): one finished file from the camera originals, H.264 or ProRes 422 HQ, 1080p or 4K, whole cut or in to out, with layers, clip gain, fades and audio effects. Proxies are used only for a draft you ask for.
 - **One history**: hand edits and Claude's edits go through the same operations into the same project file, with undo and a snapshot per revision.
 - **Versions**: keep a shorter and a longer cut of the same footage in one project. Tab switches between them at the same source moment; D marks what only this version has.
 - **Chat passes with model tiers**: a Chat tab in the editor runs headless Claude Code passes. Edit is one continuing conversation that changes the timeline on a fast model; Story is a read-only pass on a stronger model that looks for the best story across your versions and hands its findings to the edit chat.
-- **MCP server** with 28 tools (timeline, clips, versions, comments, layers, audio marks, transcript search, playhead, undo) and a `/cuento` skill.
+- **MCP server** with 32 tools (timeline, clips, versions, comments, layers, audio marks, video export, transcript search, playhead, undo) and a `/cuento` skill.
 
 Not built yet: person matte for text behind the head (M3), OpenTimelineIO /
 Premiere / Resolve export (M4), voice comments (M5), brand kits (M6). See
@@ -102,6 +103,7 @@ references and house rules; Claude reads it when the project opens.
 | Space, ←/→, ⇧←/→ | play/pause, one frame, five frames |
 | ↑/↓, Home/End | previous/next edit, start/end |
 | ⌘K | add edit at the playhead |
+| ⌘E | export a finished video |
 | C / V | razor (click a clip to split it there) / select |
 | T | trim tool: drag an edge to roll, a clip to slip, ⇧-drag to slide |
 | N | snapping on / off |
@@ -179,8 +181,9 @@ network access.
 ## Known limits
 
 - `behind_person` layers draw over the picture until the person matte exists (M3).
-- `backdrop-filter` has nothing to blur in an alpha render; glass panels need a composite-time blur (planned with export).
-- Audio effects are stored on the timeline and shown on the track, but not applied to the preview mix.
+- `backdrop-filter` has nothing to blur in an alpha render; glass panels need a composite-time blur, not built yet.
+- Audio effects are stored on the timeline and shown on the track, but not applied to the preview mix. Export applies `eq` (`warmth`, `bass`, `presence`, `treble`, in dB), `highpass` and `lowpass` (`hz`) and `gain` (`db`), and names any other effect it skipped.
+- HDR footage cannot be exported yet.
 - Reverse shuttle and speeds above 2× step the picture without sound.
 - 23.976 fps projects only, for now.
 - One writer: the daemon. Do not edit `project.json` by hand while it runs.

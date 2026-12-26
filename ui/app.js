@@ -103,6 +103,7 @@ function listen() {
     const ev = JSON.parse(m.data);
     if (ev.type === 'ui' && ev.ui.playhead != null) { setRate(0); seek(ev.ui.playhead); return; }
     if (ev.type === 'chat') { loadChat(); return; }
+    if (ev.type === 'export') { exportJob(ev.job); return; }
     if (ev.type === 'doc' && ev.actor !== 'ui') toast(`${ev.actor}: ${ev.op.replace('_', ' ')}`);
     refresh(true);
   };
@@ -1138,6 +1139,7 @@ addEventListener('keydown', (e) => {
   else if (cmd && e.shiftKey && k === 'x') { S.marks = { in: null, out: null }; renderMarks(); saveUi(); }
   else if (cmd && k === 'a') { S.multi = new Set(S.items.map((i) => i.id)); S.sel = S.items.length ? S.items[0].id : null; markSel(); }
   else if (e.altKey && !cmd && (k === 'ArrowUp' || k === 'ArrowDown')) nudgeGain(k === 'ArrowUp' ? 1 : -1);
+  else if (cmd && k === 'e') toggleExport();
   else if (cmd || e.altKey && k !== 'Delete' && k !== 'Backspace') hit = false;
   else if (k === 'l' || k === 'j') {
     const dir = k === 'l' ? 1 : -1;
@@ -1168,6 +1170,7 @@ addEventListener('keydown', (e) => {
   else if (!cmd && k === 'v') setTool('select');
   else if (!cmd && k === 't') setTool(S.tool === 'trim' ? 'select' : 'trim');
   else if (!cmd && k === 'n') toggleSnap();
+  else if (k === 'Escape' && !$('export').hidden) $('export').hidden = true;
   else if (k === 'Escape') { setTool('select'); S.marks = { in: null, out: null }; S.sel = null; S.multi.clear(); renderMarks(); renderTimeline(); saveUi(); }
   else if (k === '?') $('keys').hidden = false;
   else hit = false;
@@ -1210,6 +1213,72 @@ $('t-back').onclick = () => step(-1);
 $('t-fwd').onclick = () => step(1);
 $('t-prev').onclick = () => { setRate(0); jumpEdit(-1); };
 $('t-next').onclick = () => { setRate(0); jumpEdit(1); };
+
+// ------------------------------------------------------------------ export
+
+const xo = { format: 'h264', size: '1080p', range: 'all', picture: 'full' };
+let xinfo = null, xjob = null;
+const sizeText = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`);
+const marked = () => (S.marks.in != null && S.marks.out != null && S.marks.out > S.marks.in ? [S.marks.in, Math.min(S.marks.out, S.total)] : null);
+
+async function toggleExport() {
+  const box = $('export');
+  if (!box.hidden) { box.hidden = true; return; }
+  setRate(0);
+  try { xinfo = await api('export'); } catch (e) { toast(e.message, true); return; }
+  if (xjob && xjob.status !== 'running') xjob = null;   // a finished one was already shown
+  if (xinfo.job && xinfo.job.status === 'running') xjob = xinfo.job;
+  xo.range = marked() ? xo.range : 'all';
+  if (!xinfo.sizes.includes(xo.size)) xo.size = '1080p';
+  box.hidden = false; drawExport();
+}
+
+function drawExport() {
+  if ($('export').hidden) return;
+  const run = xjob && xjob.status === 'running', done = xjob && xjob.status === 'done';
+  for (const seg of document.querySelectorAll('#export .seg')) for (const b of seg.children) b.classList.toggle('on', xo[seg.dataset.key] === b.dataset.v);
+  document.querySelector('#export [data-v="4k"]').disabled = !xinfo.sizes.includes('4k');
+  document.querySelector('#export [data-v="marks"]').disabled = !marked();
+  const m = xo.range === 'marks' && marked();
+  $('x-len').textContent = xjob ? '' : tc(m ? m[1] - m[0] : S.total);
+  $('x-form').hidden = !!xjob; $('x-prog').hidden = !run;
+  $('x-go').hidden = run; $('x-go').textContent = xjob ? 'Export again' : 'Export'; $('x-go').className = done ? '' : 'primary';
+  $('x-show').hidden = !done; $('x-cancel').textContent = run ? 'Stop' : 'Close';
+  const note = $('x-note'); note.className = '';
+  const lost = !xjob && xo.picture === 'full' && xinfo.missing.length;
+  $('x-go').disabled = !!lost;
+  if (lost) { note.className = 'err'; note.textContent = `Can't read the originals:\n${xinfo.missing.join('\n')}\nConnect the drive, or choose Draft.`; }
+  else if (!xjob) note.textContent = `Saves to ${xinfo.folder}`;
+  else if (run) {
+    const pct = xjob.total ? xjob.done / xjob.total : 0;
+    $('x-fill').style.width = `${pct * 100}%`;
+    $('x-stage').textContent = `${xjob.stage[0].toUpperCase()}${xjob.stage.slice(1)} · ${Math.floor(pct * 100)}%`;
+    note.textContent = '';
+  } else if (done) note.textContent = [`${xjob.file.split('/').pop()} · ${sizeText(xjob.bytes)}`, ...xjob.warnings.map((w) => `Note: ${w}`)].join('\n');
+  else if (xjob.status === 'error') { note.className = 'err'; note.textContent = xjob.error; }
+  else note.textContent = 'Stopped. No file was kept.';
+}
+
+function exportJob(job) {
+  const was = xjob && xjob.status;
+  xjob = job;
+  $('b-export').classList.toggle('on', job.status === 'running');
+  if ($('export').hidden && was === 'running' && job.status !== 'running') {
+    toast(job.status === 'done' ? 'Export finished' : job.status === 'error' ? `Export failed: ${job.error}` : 'Export stopped', job.status === 'error');
+  }
+  drawExport();
+}
+
+document.querySelectorAll('#export .seg button').forEach((b) => { b.onclick = () => { xo[b.parentNode.dataset.key] = b.dataset.v; drawExport(); }; });
+$('b-export').onclick = () => toggleExport();
+$('x-cancel').onclick = () => { if (xjob && xjob.status === 'running') api('export_cancel', {}).catch((e) => toast(e.message, true)); else toggleExport(); };
+$('x-show').onclick = () => api('export_reveal', {}).catch((e) => toast(e.message, true));
+$('x-go').onclick = async () => {
+  if (xjob) { xjob = null; drawExport(); return; }
+  const m = xo.range === 'marks' && marked();
+  try { exportJob(await api('export', { format: xo.format, size: xo.size, draft: xo.picture === 'draft', ...(m ? { start: m[0], end: m[1] } : {}) })); }
+  catch (e) { toast(e.message, true); }
+};
 
 // Inspector on the right can be hidden; the choice is remembered per browser.
 function setInspector(on) {
